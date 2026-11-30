@@ -160,10 +160,6 @@ class _HomeHeaderState extends State<HomeHeader> {
             ),
 
             const SizedBox(height: 20),
-
-            // -------------------------
-            // CHANGING CONTENT
-            // -------------------------
             Expanded(child: getSelectedPage()),
           ],
         ),
