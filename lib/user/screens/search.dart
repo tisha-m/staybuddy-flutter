@@ -1,34 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:staybuddy/resources/imagestring.dart';
+
+import '../../resources/database_helper.dart';
+import '../../resources/stay.dart';
+import '../../resources/stay_image.dart';
 import '../widgets/user_navbar.dart';
-
-// ==================================================
-// STAY MODEL
-// ==================================================
-class StayItem {
-  final String name;
-  final String address;
-  final String contact;
-  final String gender; // 'Male', 'Female', 'Co-Living'
-  final List<String> roomTypes; // ['AC', 'Non-AC']
-  final List<String>
-  occupancy; // ['Single', 'Double', 'Triple', 'Four', 'Five']
-  final String meals;
-  final int imageIndex;
-  bool isFavorite;
-
-  StayItem({
-    required this.name,
-    required this.address,
-    required this.contact,
-    required this.gender,
-    required this.roomTypes,
-    required this.occupancy,
-    required this.meals,
-    required this.imageIndex,
-    this.isFavorite = false,
-  });
-}
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -45,39 +20,23 @@ class _SearchPageState extends State<SearchPage> {
   String selectedRoom = '';
   String selectedOccupancy = '';
 
-  final List<StayItem> _allStays = [
-    StayItem(
-      name: "Kashmira's Girls PG",
-      address:
-          "Tagor Nagar Street 2, Kotecha Chowk, Kalavad Road, Rajkot, Gujarat 360005.",
-      contact: "+91 63519 83760.",
-      gender: "Female",
-      roomTypes: ["AC", "Non-AC"],
-      occupancy: ["Double", "Triple"],
-      meals: "Included 2 to 3 times a day.",
-      imageIndex: 2,
-    ),
-    StayItem(
-      name: "Elite Boys Hostel",
-      address: "University Road, near Pushkar Dham, Rajkot, Gujarat 360005.",
-      contact: "+91 98765 43210.",
-      gender: "Male",
-      roomTypes: ["AC"],
-      occupancy: ["Single", "Double"],
-      meals: "Included 3 times a day.",
-      imageIndex: 0, // Fallback if list size varies
-    ),
-    StayItem(
-      name: "Co-Stay Co-Living Spaces",
-      address: "Yagnik Road, Opposite Imperial Palace, Rajkot, Gujarat 360001.",
-      contact: "+91 88888 77777.",
-      gender: "Co-Living",
-      roomTypes: ["Non-AC"],
-      occupancy: ["Single", "Four"],
-      meals: "Self-cooking & Tiffin options available.",
-      imageIndex: 1,
-    ),
-  ];
+  List<Stay> _allStays = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStays();
+  }
+
+  Future<void> _loadStays() async {
+    final stays = await DatabaseHelper.instance.getAllStays();
+    if (!mounted) return;
+    setState(() {
+      _allStays = stays;
+      _isLoading = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -91,25 +50,49 @@ class _SearchPageState extends State<SearchPage> {
     });
   }
 
-  List<StayItem> get filteredStays {
+  bool _matchesRoom(String rooms, String filter) {
+    final lower = rooms.toLowerCase();
+    if (filter == 'Non-AC') {
+      return lower.contains('non-ac');
+    }
+    if (filter == 'AC') {
+      return lower.contains('both ac') ||
+          lower == 'ac' ||
+          (lower.contains('ac') &&
+              !lower.contains('only non-ac') &&
+              !lower.startsWith('non-ac'));
+    }
+    return true;
+  }
+
+  bool _matchesOccupancy(String occupancy, String filter) {
+    final lower = occupancy.toLowerCase();
+    final f = filter.toLowerCase();
+    if (f == 'double' && lower.contains('twin')) return true;
+    return lower.contains(f);
+  }
+
+  List<Stay> get filteredStays {
     return _allStays.where((stay) {
       if (searchText.isNotEmpty) {
         final query = searchText.toLowerCase();
         final matchesName = stay.name.toLowerCase().contains(query);
         final matchesAddress = stay.address.toLowerCase().contains(query);
-        if (!matchesName && !matchesAddress) return false;
+        final matchesCategory = stay.category.toLowerCase().contains(query);
+        if (!matchesName && !matchesAddress && !matchesCategory) return false;
       }
 
-      if (selectedGender.isNotEmpty && stay.gender != selectedGender) {
+      if (selectedGender.isNotEmpty &&
+          stay.gender.toLowerCase() != selectedGender.toLowerCase()) {
         return false;
       }
 
-      if (selectedRoom.isNotEmpty && !stay.roomTypes.contains(selectedRoom)) {
+      if (selectedRoom.isNotEmpty && !_matchesRoom(stay.rooms, selectedRoom)) {
         return false;
       }
 
       if (selectedOccupancy.isNotEmpty &&
-          !stay.occupancy.contains(selectedOccupancy)) {
+          !_matchesOccupancy(stay.occupancy, selectedOccupancy)) {
         return false;
       }
 
@@ -131,6 +114,19 @@ class _SearchPageState extends State<SearchPage> {
       selectedGender = '';
       selectedRoom = '';
       selectedOccupancy = '';
+    });
+  }
+
+  Future<void> _toggleFavorite(Stay stay) async {
+    if (stay.id == null) return;
+    final newState = !stay.isFavorite;
+    await DatabaseHelper.instance.toggleFavorite(stay.id!, newState);
+    if (!mounted) return;
+    setState(() {
+      final idx = _allStays.indexWhere((s) => s.id == stay.id);
+      if (idx != -1) {
+        _allStays[idx] = _allStays[idx].copyWith(isFavorite: newState);
+      }
     });
   }
 
@@ -199,7 +195,6 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
             const SizedBox(height: 15),
-
             SizedBox(
               height: 45,
               child: SingleChildScrollView(
@@ -214,17 +209,15 @@ class _SearchPageState extends State<SearchPage> {
                     const SizedBox(width: 8),
                     filterChip('Female', selectedGender, () {
                       setState(() {
-                        selectedGender = selectedGender == 'Female'
-                            ? ''
-                            : 'Female';
+                        selectedGender =
+                            selectedGender == 'Female' ? '' : 'Female';
                       });
                     }),
                     const SizedBox(width: 8),
                     filterChip('Co-Living', selectedGender, () {
                       setState(() {
-                        selectedGender = selectedGender == 'Co-Living'
-                            ? ''
-                            : 'Co-Living';
+                        selectedGender =
+                            selectedGender == 'Co-Living' ? '' : 'Co-Living';
                       });
                     }),
                     const SizedBox(width: 8),
@@ -242,41 +235,36 @@ class _SearchPageState extends State<SearchPage> {
                     const SizedBox(width: 8),
                     filterChip('Single', selectedOccupancy, () {
                       setState(() {
-                        selectedOccupancy = selectedOccupancy == 'Single'
-                            ? ''
-                            : 'Single';
+                        selectedOccupancy =
+                            selectedOccupancy == 'Single' ? '' : 'Single';
                       });
                     }),
                     const SizedBox(width: 8),
                     filterChip('Double', selectedOccupancy, () {
                       setState(() {
-                        selectedOccupancy = selectedOccupancy == 'Double'
-                            ? ''
-                            : 'Double';
+                        selectedOccupancy =
+                            selectedOccupancy == 'Double' ? '' : 'Double';
                       });
                     }),
                     const SizedBox(width: 8),
                     filterChip('Triple', selectedOccupancy, () {
                       setState(() {
-                        selectedOccupancy = selectedOccupancy == 'Triple'
-                            ? ''
-                            : 'Triple';
+                        selectedOccupancy =
+                            selectedOccupancy == 'Triple' ? '' : 'Triple';
                       });
                     }),
                     const SizedBox(width: 8),
                     filterChip('Four', selectedOccupancy, () {
                       setState(() {
-                        selectedOccupancy = selectedOccupancy == 'Four'
-                            ? ''
-                            : 'Four';
+                        selectedOccupancy =
+                            selectedOccupancy == 'Four' ? '' : 'Four';
                       });
                     }),
                     const SizedBox(width: 8),
                     filterChip('Five', selectedOccupancy, () {
                       setState(() {
-                        selectedOccupancy = selectedOccupancy == 'Five'
-                            ? ''
-                            : 'Five';
+                        selectedOccupancy =
+                            selectedOccupancy == 'Five' ? '' : 'Five';
                       });
                     }),
                   ],
@@ -284,7 +272,6 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
             const SizedBox(height: 15),
-
             if (showResult)
               Align(
                 alignment: Alignment.centerLeft,
@@ -299,44 +286,45 @@ class _SearchPageState extends State<SearchPage> {
                   ),
                 ),
               ),
-
             Expanded(
-              child: showResult
-                  ? (results.isEmpty
-                        ? Center(
-                            child: Text(
-                              'No matching stays found.',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 16,
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : showResult
+                      ? (results.isEmpty
+                          ? Center(
+                              child: Text(
+                                'No matching stays found.',
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 16,
+                                ),
                               ),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(top: 5, bottom: 20),
-                            itemCount: results.length + 1,
-                            itemBuilder: (context, index) {
-                              if (index == 0) {
+                            )
+                          : ListView.builder(
+                              padding:
+                                  const EdgeInsets.only(top: 5, bottom: 20),
+                              itemCount: results.length + 1,
+                              itemBuilder: (context, index) {
+                                if (index == 0) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Text(
+                                      '${results.length.toString().padLeft(2, '0')} stays found',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final item = results[index - 1];
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
-                                  child: Text(
-                                    '${results.length.toString().padLeft(2, '0')} stays found',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black,
-                                    ),
-                                  ),
+                                  child: buildResultCard(item),
                                 );
-                              }
-                              // Offset by 1 because index 0 is the counter text header
-                              final item = results[index - 1];
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: buildResultCard(item),
-                              );
-                            },
-                          ))
-                  : buildEmptySearch(),
+                              },
+                            ))
+                      : buildEmptySearch(),
             ),
           ],
         ),
@@ -346,7 +334,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget filterChip(String text, String selectedValue, VoidCallback onTap) {
-    bool isSelected = selectedValue == text;
+    final bool isSelected = selectedValue == text;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -383,7 +371,7 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget buildResultCard(StayItem item) {
+  Widget buildResultCard(Stay item) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -395,17 +383,11 @@ class _SearchPageState extends State<SearchPage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
+                buildStayImage(
+                  item.image,
+                  width: 90,
+                  height: 90,
                   borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    // Fallback control just in case the list bounds change
-                    girls_pg.length > item.imageIndex
-                        ? girls_pg[item.imageIndex]
-                        : girls_pg[0],
-                    width: 90,
-                    height: 90,
-                    fit: BoxFit.cover,
-                  ),
                 ),
                 const SizedBox(height: 4),
                 SizedBox(
@@ -433,12 +415,12 @@ class _SearchPageState extends State<SearchPage> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    'Type of Room: ${item.roomTypes.join(' and ')} rooms.',
+                    'Type of Room: ${item.rooms}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    'Occupancy: ${item.occupancy.join(' and ')} Sharing.',
+                    'Occupancy: ${item.occupancy}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 7),
@@ -450,11 +432,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
             GestureDetector(
-              onTap: () {
-                setState(() {
-                  item.isFavorite = !item.isFavorite;
-                });
-              },
+              onTap: () => _toggleFavorite(item),
               child: Icon(
                 item.isFavorite ? Icons.favorite : Icons.favorite_border,
                 color: item.isFavorite ? Colors.red : Colors.black,

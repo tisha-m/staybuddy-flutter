@@ -1,9 +1,45 @@
 import 'package:flutter/material.dart';
-import '../widgets/admin_navbar.dart';
-import '../../resources/stay.dart';
 
-class AdminHome extends StatelessWidget {
+import '../../resources/database_helper.dart';
+import '../../resources/stay.dart';
+import '../../resources/user_model.dart';
+import '../widgets/admin_navbar.dart';
+
+class AdminHome extends StatefulWidget {
   const AdminHome({super.key});
+
+  @override
+  State<AdminHome> createState() => _AdminHomeState();
+}
+
+class _AdminHomeState extends State<AdminHome> {
+  int _userCount = 0;
+  int _stayCount = 0;
+  List<Stay> _recentStays = [];
+  List<AppUser> _recentUsers = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboard();
+  }
+
+  Future<void> _loadDashboard() async {
+    final db = DatabaseHelper.instance;
+    final userCount = await db.getUserCount();
+    final stayCount = await db.getStayCount();
+    final stays = await db.getAllStays();
+    final users = await db.getAllUsers();
+    if (!mounted) return;
+    setState(() {
+      _userCount = userCount;
+      _stayCount = stayCount;
+      _recentStays = stays.take(2).toList();
+      _recentUsers = users.take(2).toList();
+      _isLoading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,54 +58,62 @@ class AdminHome extends StatelessWidget {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: _buildStatCard('Total Users', '104')),
-                const SizedBox(width: 16.0),
-                Expanded(child: _buildStatCard('Total Stays', '150')),
-              ],
-            ),
-
-            const SizedBox(height: 32.0),
-
-            // 2. Section Title
-            const Text(
-              'Recent Activities',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _loadDashboard,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatCard(
+                            'Total Users',
+                            _userCount.toString(),
+                          ),
+                        ),
+                        const SizedBox(width: 16.0),
+                        Expanded(
+                          child: _buildStatCard(
+                            'Total Stays',
+                            _stayCount.toString(),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32.0),
+                    const Text(
+                      'Recent Activities',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 16.0),
+                    for (final user in _recentUsers)
+                      _buildActivityItem(
+                        icon: Icons.person,
+                        title: 'User Registered',
+                        subtitle: user.name,
+                        time: user.gender,
+                      ),
+                    for (final stay in _recentStays)
+                      _buildActivityItem(
+                        icon: Icons.home_outlined,
+                        title: '${stay.category} Listed',
+                        subtitle: stay.name,
+                        time: stay.gender,
+                      ),
+                  ],
+                ),
               ),
             ),
-
-            const SizedBox(height: 16.0),
-
-            _buildActivityItem(
-              icon: Icons.person,
-              title: 'New User Registered',
-              subtitle: 'Darsh Kariyani',
-              time: '15m ago',
-            ),
-            _buildActivityItem(
-              icon: Icons.home_outlined,
-              title: 'New Stay Added',
-              subtitle: 'Shree Balaji Boys Hostel',
-              time: '1h ago',
-            ),
-            _buildActivityItem(
-              icon: Icons.home_outlined,
-              title: 'New Stay Added',
-              subtitle: 'Galaxy Girls Hostel',
-              time: '3h ago',
-            ),
-          ],
-        ),
-      ),
       bottomNavigationBar: const AdminNavBar(selectedIndex: 0),
     );
   }
@@ -127,8 +171,6 @@ class AdminHome extends StatelessWidget {
             child: Icon(icon, color: Colors.black, size: 28),
           ),
           const SizedBox(width: 12.0),
-
-          // Middle Text Content
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +191,6 @@ class AdminHome extends StatelessWidget {
               ],
             ),
           ),
-
           Text(
             time,
             style: TextStyle(fontSize: 14, color: Colors.grey.shade600),

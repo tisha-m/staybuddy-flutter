@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../resources/database_helper.dart';
+import '../../resources/validators.dart';
 import './login.dart';
 
 class AdminForgotPasswordScreen extends StatefulWidget {
@@ -10,94 +12,135 @@ class AdminForgotPasswordScreen extends StatefulWidget {
 }
 
 class _AdminForgotPasswordScreenState extends State<AdminForgotPasswordScreen> {
+  static const _accentColor = Color(0xFFF38E6C);
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  bool _obscureNew = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _newPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final updated = await DatabaseHelper.instance.updateAdminPasswordByEmail(
+      _emailController.text.trim(),
+      _newPasswordController.text,
+    );
+    if (!mounted) return;
+
+    if (updated == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No admin account found with this email')),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Password updated successfully')),
+    );
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AdminLoginScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Create New Password',
-                style: TextStyle(fontSize: 39, fontWeight: FontWeight.bold),
-              ),
-
-              SizedBox(height: 50),
-
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Current Password', style: TextStyle(fontSize: 20)),
-              ),
-
-              TextField(
-                decoration: InputDecoration(
-                  hintText: 'Enter your current password',
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Colors.grey, width: 2),
-                    borderRadius: BorderRadius.circular(10),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(30),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    'Create New Password',
+                    style: TextStyle(fontSize: 39, fontWeight: FontWeight.bold),
                   ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(
-                      color: Color(0xFFF38E6C),
-                      width: 2,
+
+                  const SizedBox(height: 50),
+
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Email', style: TextStyle(fontSize: 20)),
+                  ),
+
+                  TextFormField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    validator: AuthValidators.validateEmail,
+                    decoration: authInputDecoration(
+                      hintText: 'Enter your email',
+                      focusColor: _accentColor,
                     ),
-                    borderRadius: BorderRadius.circular(10),
                   ),
-                ),
-              ),
 
-              SizedBox(height: 20),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'New Password',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-              ),
-
-              TextField(
-                decoration: InputDecoration(
-                  hintText: 'Enter your new password',
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(color: Colors.grey, width: 2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: const BorderSide(
-                      color: Color(0xFFF38E6C),
-                      width: 2,
+                  const SizedBox(height: 20),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'New Password',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                     ),
-                    borderRadius: BorderRadius.circular(10),
                   ),
-                ),
-              ),
-              SizedBox(height: 50),
 
-              ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AdminLoginScreen(),
+                  TextFormField(
+                    controller: _newPasswordController,
+                    obscureText: _obscureNew,
+                    textInputAction: TextInputAction.done,
+                    validator: (value) => AuthValidators.validatePassword(
+                      value,
+                      emptyMessage: 'Please enter your new password',
                     ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF38E6C),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    decoration: authInputDecoration(
+                      hintText: 'Enter your new password',
+                      focusColor: _accentColor,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscureNew
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureNew = !_obscureNew;
+                          });
+                        },
+                      ),
+                    ),
                   ),
-                  minimumSize: const Size(double.infinity, 60),
-                ),
-                child: const Text(
-                  'Reset Password',
-                  style: TextStyle(fontSize: 20, color: Colors.white),
-                ),
+                  const SizedBox(height: 50),
+
+                  ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _accentColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      minimumSize: const Size(double.infinity, 60),
+                    ),
+                    child: const Text(
+                      'Reset Password',
+                      style: TextStyle(fontSize: 20, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
-              SizedBox(height: 20),
-            ],
+            ),
           ),
         ),
       ),

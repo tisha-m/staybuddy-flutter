@@ -1,5 +1,7 @@
+import 'imagestring.dart';
+
 class Stay {
-  final int id;
+  final int? id;
   final String name;
   final String address;
   final String category;
@@ -11,9 +13,10 @@ class Stay {
   final int price;
   final String contact;
   final String image;
+  final bool isFavorite;
 
-  Stay({
-    required this.id,
+  const Stay({
+    this.id,
     required this.name,
     required this.address,
     required this.category,
@@ -25,7 +28,79 @@ class Stay {
     required this.price,
     required this.contact,
     required this.image,
+    this.isFavorite = false,
   });
+
+  Map<String, dynamic> toMap({bool includeId = true}) {
+    final map = <String, dynamic>{
+      'name': name,
+      'address': address,
+      'category': category,
+      'gender': gender,
+      'occupancy': occupancy,
+      'rooms': rooms,
+      'meals': meals,
+      'facilities': facilities,
+      'price': price,
+      'contact': contact,
+      'image': image,
+      'isFavorite': isFavorite ? 1 : 0,
+    };
+    if (includeId && id != null) {
+      map['id'] = id;
+    }
+    return map;
+  }
+
+  factory Stay.fromMap(Map<String, dynamic> map) {
+    return Stay(
+      id: map['id'] as int?,
+      name: (map['name'] ?? '') as String,
+      address: (map['address'] ?? '') as String,
+      category: (map['category'] ?? '') as String,
+      gender: (map['gender'] ?? '') as String,
+      occupancy: (map['occupancy'] ?? '') as String,
+      rooms: (map['rooms'] ?? '') as String,
+      meals: (map['meals'] ?? '') as String,
+      facilities: (map['facilities'] ?? '') as String,
+      price: (map['price'] ?? 0) as int,
+      contact: (map['contact'] ?? '') as String,
+      image: (map['image'] ?? '') as String,
+      isFavorite: (map['isFavorite'] ?? 0) == 1,
+    );
+  }
+
+  Stay copyWith({
+    int? id,
+    String? name,
+    String? address,
+    String? category,
+    String? gender,
+    String? occupancy,
+    String? rooms,
+    String? meals,
+    String? facilities,
+    int? price,
+    String? contact,
+    String? image,
+    bool? isFavorite,
+  }) {
+    return Stay(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      address: address ?? this.address,
+      category: category ?? this.category,
+      gender: gender ?? this.gender,
+      occupancy: occupancy ?? this.occupancy,
+      rooms: rooms ?? this.rooms,
+      meals: meals ?? this.meals,
+      facilities: facilities ?? this.facilities,
+      price: price ?? this.price,
+      contact: contact ?? this.contact,
+      image: image ?? this.image,
+      isFavorite: isFavorite ?? this.isFavorite,
+    );
+  }
 }
 
 class StayStore {
@@ -50,7 +125,7 @@ class StayStore {
           'Wi-Fi, washing machine, refrigerator, RO water cooler, geyser, CCTV surveillance, attached washrooms, and female warden.',
       price: 6500,
       contact: '+91 88788 94094 / +91 81231 66515',
-      image: '',
+      image: girls_hostel[0],
     ),
 
     Stay(
@@ -68,7 +143,7 @@ class StayStore {
           'Full power backup, study room, library, high-speed Wi-Fi, 24-hour water supply, and strict gate security.',
       price: 0,
       contact: '+91 99989 95169 / +91 99989 95162',
-      image: '',
+      image: girls_hostel[6],
     ),
 
     Stay(
@@ -86,7 +161,7 @@ class StayStore {
           'Standard budget rooms, 24-hour gate access, basic bed-wardrobe setups, and multi-tier female student security.',
       price: 0,
       contact: '+91 97121 56486',
-      image: '',
+      image: girls_hostel[3],
     ),
 
     Stay(
@@ -104,7 +179,7 @@ class StayStore {
           'In-house kitchen, study library, travel assistance, 2-wheeler parking, and 9:30 PM gate closing policy.',
       price: 0,
       contact: '+91 99790 58384 / +91 8904615538',
-      image: '',
+      image: girls_hostel[1],
     ),
 
     Stay(
@@ -122,7 +197,7 @@ class StayStore {
           'Library/study room, hot shower facility, 2-wheeler parking, no-smoking campus, and CCTV surveillance.',
       price: 0,
       contact: '+91 9054778528 / +91 83206 41608',
-      image: '',
+      image: girls_hostel[7],
     ),
 
     Stay(
@@ -140,7 +215,7 @@ class StayStore {
           'Massive campus grounds, housekeeping, subsidized entry, university-standard warden rules, and electronic device restrictions.',
       price: 0,
       contact: '+91 63560 66706',
-      image: '',
+      image: girls_hostel[5],
     ),
 
     Stay(
@@ -158,7 +233,7 @@ class StayStore {
           'Basic bedding, secure access points, and walking proximity to local commercial hubs.',
       price: 0,
       contact: '+91 99787 08986',
-      image: '',
+      image: girls_hostel[4],
     ),
 
     Stay(
@@ -176,7 +251,7 @@ class StayStore {
           'High-speed internet, daily housekeeping, treated drinking water, and dedicated student workspaces.',
       price: 0,
       contact: '+91 8460408131',
-      image: '',
+      image: girls_hostel[8],
     ),
 
     Stay(
@@ -194,7 +269,7 @@ class StayStore {
           'Power backup, security locks, RO water purifier, and laundry area access.',
       price: 0,
       contact: '+91 94282 20111',
-      image: '',
+      image: girls_hostel[9],
     ),
 
     // =====================================================
@@ -216,7 +291,7 @@ class StayStore {
           'Transport assistance, regular room cleaning, study furniture, and high-speed student Wi-Fi.',
       price: 0,
       contact: '+91 97148 86450',
-      image: '',
+      image: girls_pg[3],
     ),
 
     Stay(
@@ -234,7 +309,8 @@ class StayStore {
           'Homely residential atmosphere, geyser, refrigerator access, and personal wardrobes.',
       price: 0,
       contact: '+91 63519 83760',
-      image: '',
+      image: girls_pg[2],
+      isFavorite: true,
     ),
 
     Stay(
@@ -252,7 +328,7 @@ class StayStore {
           'Water storage backup, CCTV protection, personal lockers, and basic housekeeping.',
       price: 0,
       contact: '+91 737 73791',
-      image: '',
+      image: girls_pg[4],
     ),
 
     Stay(
@@ -270,7 +346,7 @@ class StayStore {
           'Attached washrooms, study tables, routine disinfection, and secure visitor logs.',
       price: 0,
       contact: '+91 94272 64849',
-      image: '',
+      image: girls_pg[1],
     ),
 
     Stay(
@@ -288,7 +364,7 @@ class StayStore {
           'Attached washrooms, study tables, routine disinfection, and secure visitor logs.',
       price: 0,
       contact: '+91 88668 11101',
-      image: '',
+      image: girls_pg[6],
     ),
 
     Stay(
@@ -306,7 +382,7 @@ class StayStore {
           'Central city location, filtered drinking water, laundry machines, and safety warden checks.',
       price: 0,
       contact: '+91 94262 89288',
-      image: '',
+      image: girls_pg[5],
     ),
 
     Stay(
@@ -324,7 +400,7 @@ class StayStore {
           'Common television lounge, regular cleaning, first-aid kits, and high security.',
       price: 0,
       contact: 'Available for direct inquiries on-premise.',
-      image: '',
+      image: girls_pg[0],
     ),
 
     // =====================================================
@@ -346,7 +422,7 @@ class StayStore {
           'Gym/fitness area, high-speed Wi-Fi, biometric access systems, and automated washing systems.',
       price: 0,
       contact: '+91 73592 01196',
-      image: '',
+      image: boys_hostel[5],
     ),
 
     Stay(
@@ -364,7 +440,7 @@ class StayStore {
           'Reliable Wi-Fi, tiffin tracking, AC packages, and 24/7 security desks.',
       price: 0,
       contact: '+91 97243 12901',
-      image: '',
+      image: boys_hostel[4],
     ),
 
     Stay(
@@ -382,7 +458,7 @@ class StayStore {
           'Two-wheeler parking, power backup, water purification plants, and recreation rooms.',
       price: 0,
       contact: '+91 81404 02585',
-      image: '',
+      image: boys_hostel[2],
     ),
 
     Stay(
@@ -400,7 +476,7 @@ class StayStore {
           'Study zones, high-speed Wi-Fi, personal lockers, and close transit proximity.',
       price: 0,
       contact: '+91 95120 68712',
-      image: '',
+      image: boys_hostel[0],
     ),
 
     Stay(
@@ -418,7 +494,7 @@ class StayStore {
           'Modern fixtures, entertainment center access, AC options, and individual desk spaces.',
       price: 0,
       contact: 'Available for direct entry at the premises.',
-      image: '',
+      image: boys_hostel[7],
     ),
 
     Stay(
@@ -436,7 +512,7 @@ class StayStore {
           'Disciplined environment, running water, library corners, and CCTV monitoring.',
       price: 0,
       contact: '+91 99780 57515',
-      image: '',
+      image: boys_hostel[6],
     ),
 
     Stay(
@@ -454,7 +530,7 @@ class StayStore {
           'Common lounges, maintenance assistance, cooling systems, and personal closet spaces.',
       price: 0,
       contact: '+91 72280 07216 / +91 72720 72270',
-      image: '',
+      image: boys_hostel[3],
     ),
 
     Stay(
@@ -472,7 +548,7 @@ class StayStore {
           'Secure entry gates, floor cleaning, ceiling fans, and water storage.',
       price: 0,
       contact: '+91 98985 71616',
-      image: '',
+      image: boys_hostel[0],
     ),
 
     Stay(
@@ -490,7 +566,7 @@ class StayStore {
           'Upgraded interiors, laundry services, Wi-Fi, and visitor monitoring.',
       price: 0,
       contact: '+91 97265 02585',
-      image: '',
+      image: boys_hostel[1],
     ),
 
     Stay(
@@ -508,7 +584,7 @@ class StayStore {
           'Filtered drinking water, emergency lighting, storage bins, and simple floor layouts.',
       price: 0,
       contact: 'Available for physical verification during check-in.',
-      image: '',
+      image: boys_hostel[6],
     ),
 
     // =====================================================
@@ -530,7 +606,8 @@ class StayStore {
           'Private terrace/balcony, premium air conditioning, personal lounges, and high-end security.',
       price: 8000,
       contact: '+91 84600 42602 / +91 84602 07289',
-      image: '',
+      image: boys_pg[3],
+      isFavorite: true,
     ),
 
     Stay(
@@ -548,7 +625,7 @@ class StayStore {
           'Lift, internal bike parking, high-speed internet, and laundry.',
       price: 0,
       contact: '+91 99984 19866',
-      image: '',
+      image: boys_pg[2],
     ),
 
     Stay(
@@ -566,7 +643,7 @@ class StayStore {
           'Study tables, overhead fans, lockers, and filtered water systems.',
       price: 0,
       contact: '+91 99983 97158',
-      image: '',
+      image: boys_pg[1],
     ),
 
     Stay(
@@ -584,7 +661,7 @@ class StayStore {
           'Residential neighborhood, common washing area, independent keys, and storage alcoves.',
       price: 0,
       contact: '+91 99249 58022 / +91 7942698222',
-      image: '',
+      image: boys_pg[0],
     ),
 
     // =====================================================
@@ -606,7 +683,7 @@ class StayStore {
           'Hotel-style furnished bedrooms, attached bathrooms, individual AC units, and housekeeping.',
       price: 0,
       contact: '+91 8511664562',
-      image: '',
+      image: rooms[0],
     ),
 
     Stay(
@@ -624,7 +701,7 @@ class StayStore {
           'Security zones, central compound, CCTV, and high-speed routers.',
       price: 0,
       contact: '+91 8460308363',
-      image: '',
+      image: rooms[1],
     ),
 
     Stay(
@@ -642,7 +719,7 @@ class StayStore {
           'Boundary-wall security, emergency medical procedures, community rooms, and laundry.',
       price: 0,
       contact: '+91 9724620067',
-      image: '',
+      image: rooms[2],
     ),
 
     Stay(
@@ -660,7 +737,7 @@ class StayStore {
           'Educational trust oversight, open spaces, RO purification, and security guards.',
       price: 0,
       contact: '+91 041571116',
-      image: '',
+      image: rooms[0],
     ),
 
     Stay(
@@ -678,7 +755,7 @@ class StayStore {
           'Shared lounges, 24/7 security, bedding sets, and city transit access.',
       price: 0,
       contact: '+91 7043525830',
-      image: '',
+      image: rooms[1],
     ),
 
     Stay(
@@ -696,7 +773,7 @@ class StayStore {
           'Clothing storage, automated water pumps, security check-ins, and high-speed Wi-Fi.',
       price: 0,
       contact: '+91 7947143469',
-      image: '',
+      image: rooms[2],
     ),
   ];
 }

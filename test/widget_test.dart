@@ -1,30 +1,29 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:staybuddy/main.dart';
+import 'package:staybuddy/resources/stay.dart';
+import 'package:staybuddy/resources/user_model.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Stay model serializes and deserializes cleanly', () {
+    final original = StayStore.stays.first;
+    final map = original.toMap();
+    final restored = Stay.fromMap(map);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(restored.id, original.id);
+    expect(restored.name, original.name);
+    expect(restored.category, original.category);
+    expect(restored.isFavorite, original.isFavorite);
+    expect(restored.image.isNotEmpty, true);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('AppUser model serializes and deserializes cleanly', () {
+    final original = UserStore.users.first;
+    final map = original.toMap();
+    final restored = AppUser.fromMap(map);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(restored.id, original.id);
+    expect(restored.name, original.name);
+    expect(restored.email, original.email);
+    expect(restored.phone, original.phone);
+    expect(restored.gender, original.gender);
   });
 }

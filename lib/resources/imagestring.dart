@@ -1,3 +1,5 @@
+// ignore_for_file: constant_identifier_names
+
 const String ss = "assets/images/splash_screen.png";
 const String profile = "assets/images/profile.png";
 
